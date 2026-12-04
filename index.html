@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>数字法で卦を立てる</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Zen+Old+Mincho:wght@700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --paper: #f7f3ea;
+        --paper-2: #efe8d8;
+        --card: #fdfbf5;
+        --ink: #26221b;
+        --ink-soft: #5c5546;
+        --ink-faint: #8a8171;
+        --line: #d9d0ba;
+        --line-strong: #b9ad8f;
+        --shu: #b23a26;
+        --shu-soft: #f3e3dc;
+        --gold: #8a6d2f;
+        --error: #a3271b;
+        --focus: #7a5c14;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #171512;
+          --paper-2: #201d18;
+          --card: #211e19;
+          --ink: #ece5d3;
+          --ink-soft: #b8ae97;
+          --ink-faint: #8d8471;
+          --line: #3d382e;
+          --line-strong: #5a5343;
+          --shu: #e0785c;
+          --shu-soft: #3a2620;
+          --gold: #c9a959;
+          --error: #e88a7a;
+          --focus: #d9b45c;
+          color-scheme: dark;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", YuMincho, serif;
+        font-size: 16px;
+        line-height: 1.8;
+      }
+      .wrap {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 28px 20px 56px;
+      }
+
+      /* ---------- intro ---------- */
+      .intro { margin-bottom: 26px; }
+      .intro h1 {
+        font-family: "Zen Old Mincho", "Noto Serif JP", serif;
+        font-size: 30px;
+        font-weight: 900;
+        letter-spacing: .04em;
+        line-height: 1.4;
+        margin: 0 0 10px;
+      }
+      .intro p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+      .intro p + p { margin-top: 6px; }
+
+      /* ---------- form card ---------- */
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 22px 20px 24px;
+      }
+      .field + .field { margin-top: 20px; }
+      .field label {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 16px;
+        margin-bottom: 8px;
+      }
+      .field label .role {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--shu);
+        border: 1px solid currentColor;
+        border-radius: 3px;
+        padding: 0 7px;
+        line-height: 1.9;
+      }
+      .field .hint { font-size: 13px; color: var(--ink-faint); margin: 6px 0 0; }
+      .num-input {
+        width: 100%;
+        font-family: inherit;
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: .35em;
+        text-align: center;
+        color: var(--ink);
+        background: var(--paper);
+        border: 1px solid var(--line-strong);
+        border-radius: 4px;
+        padding: 10px 8px;
+        min-height: 64px;
+      }
+      .num-input::placeholder { color: var(--ink-faint); letter-spacing: .35em; }
+      .num-input:focus { outline: 2px solid var(--focus); outline-offset: 1px; border-color: var(--focus); }
+      .num-input:disabled { opacity: .55; }
+      .num-input.invalid { border-color: var(--error); }
+      .error-msg {
+        display: none;
+        color: var(--error);
+        font-size: 13.5px;
+        margin: 8px 0 0;
+      }
+      .error-msg.show { display: block; }
+
+      .cast-btn {
+        display: block;
+        width: 100%;
+        margin-top: 26px;
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: .18em;
+        color: #fdfbf5;
+        background: var(--shu);
+        border: none;
+        border-radius: 4px;
+        padding: 14px 16px;
+        min-height: 56px;
+        cursor: pointer;
+      }
+      .cast-btn:hover { filter: brightness(1.07); }
+      .cast-btn:active { filter: brightness(.94); }
+      .cast-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .cast-btn:disabled { background: var(--line-strong); cursor: default; filter: none; }
+
+      /* ---------- trigram reference ---------- */
+      .ref { margin-top: 26px; }
+      .ref h2 {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: .14em;
+        color: var(--ink-soft);
+        margin: 0 0 10px;
+      }
+      .ref-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .ref-cell {
+        background: var(--card);
+        text-align: center;
+        padding: 8px 2px 9px;
+      }
+      .ref-cell .sym { font-size: 22px; line-height: 1.3; display: block; }
+      .ref-cell .nm { font-size: 14px; font-weight: 600; display: block; }
+      .ref-cell .no { font-size: 11.5px; color: var(--ink-faint); display: block; }
+      .ref-note { font-size: 12.5px; color: var(--ink-faint); margin: 8px 0 0; }
+
+      /* ---------- result ---------- */
+      .result { display: none; margin-top: 30px; }
+      .result.show { display: block; }
+      @media (prefers-reduced-motion: no-preference) {
+        .result.show { animation: rise .45s ease both; }
+        @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      }
+      .result h2 {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: .14em;
+        color: var(--ink-soft);
+        margin: 0 0 12px;
+      }
+      .steps {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 6px 20px;
+        margin: 0 0 20px;
+        list-style: none;
+      }
+      .steps li {
+        padding: 13px 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 12px;
+      }
+      .steps li + li { border-top: 1px dashed var(--line); }
+      .steps .calc { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .steps .calc .rem { color: var(--shu); font-weight: 700; }
+      .steps .arrow { color: var(--ink-faint); }
+      .steps .tri { font-size: 17px; font-weight: 700; }
+      .steps .tri .sym { font-size: 20px; margin-right: 2px; }
+      .steps .role {
+        margin-left: auto;
+        font-size: 12.5px;
+        color: var(--shu);
+        border: 1px solid currentColor;
+        border-radius: 3px;
+        padding: 0 7px;
+        line-height: 1.9;
+        white-space: nowrap;
+      }
+      .steps .zero-note { flex-basis: 100%; font-size: 13px; color: var(--ink-soft); margin: 2px 0 0; }
+      .steps .breakdown { flex-basis: 100%; font-size: 12.5px; color: var(--ink-faint); margin: 1px 0 0; font-variant-numeric: tabular-nums; }
+
+      .hexa {
+        background: var(--card);
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        padding: 28px 20px 26px;
+        text-align: center;
+        position: relative;
+      }
+      .hexa .seal {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        border: 2px solid var(--shu);
+        color: var(--shu);
+        border-radius: 4px;
+        font-weight: 700;
+        font-size: 13px;
+        line-height: 1.35;
+        padding: 5px 7px;
+        writing-mode: vertical-rl;
+        letter-spacing: .12em;
+        opacity: .9;
+      }
+      .hexa .kicker { font-size: 14px; color: var(--ink-soft); letter-spacing: .2em; margin: 0; }
+      .hexa .name {
+        font-family: "Zen Old Mincho", "Noto Serif JP", serif;
+        font-size: 40px;
+        font-weight: 900;
+        letter-spacing: .06em;
+        line-height: 1.35;
+        margin: 4px 0 2px;
+      }
+      .hexa .reading { font-size: 13.5px; color: var(--ink-faint); margin: 0 0 20px; letter-spacing: .08em; }
+      .lines { display: inline-block; text-align: left; }
+      .line-row { display: flex; align-items: center; gap: 14px; padding: 4.5px 0; }
+      .yao { width: 148px; display: flex; gap: 14px; }
+      .yao .bar { height: 13px; background: var(--ink); border-radius: 2px; flex: 1; }
+      .yao.yin .bar { flex: 0 0 67px; }
+      .line-row .tag { font-size: 12px; color: var(--ink-faint); width: 3.2em; }
+      .line-row.group-start { margin-top: 10px; }
+      .hexa .parts {
+        margin: 20px 0 0;
+        font-size: 14.5px;
+        color: var(--ink-soft);
+      }
+      .hexa .parts strong { color: var(--ink); }
+
+      /* 将来、公開済みの回のnote記事リンクを置く場所（リンク先が設定された卦だけ表示される） */
+      .note-link { display: none; margin-top: 18px; }
+      .note-link.show { display: block; }
+      .note-link a {
+        display: inline-block;
+        color: var(--shu);
+        font-weight: 600;
+        font-size: 15px;
+        padding: 8px 4px;
+        min-height: 36px;
+      }
+
+      /* ---------- memo ---------- */
+      .memo { margin-top: 30px; }
+      .memo label { display: block; font-weight: 600; font-size: 15.5px; margin-bottom: 4px; }
+      .memo .sub { font-size: 13px; color: var(--ink-faint); margin: 0 0 8px; }
+      .memo textarea {
+        width: 100%;
+        font-family: inherit;
+        font-size: 15.5px;
+        line-height: 1.8;
+        color: var(--ink);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 12px 14px;
+        min-height: 110px;
+        resize: vertical;
+      }
+      .memo textarea:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+      .memo textarea::placeholder { color: var(--ink-faint); }
+
+      /* ---------- again ---------- */
+      .again { display: none; margin-top: 34px; text-align: center; }
+      .again.show { display: block; }
+      .again button {
+        font-family: inherit;
+        font-size: 14px;
+        color: var(--ink-soft);
+        background: none;
+        border: 1px solid var(--line-strong);
+        border-radius: 4px;
+        padding: 8px 18px;
+        min-height: 40px;
+        cursor: pointer;
+      }
+      .again button:hover { color: var(--ink); border-color: var(--ink-faint); }
+      .again button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .again p { font-size: 12.5px; color: var(--ink-faint); margin: 10px auto 0; max-width: 30em; }
+
+      footer {
+        margin-top: 44px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        font-size: 12.5px;
+        color: var(--ink-faint);
+        text-align: center;
+      }
+      @media (max-width: 420px) {
+        .hexa .name { font-size: 33px; }
+        .yao { width: 128px; }
+        .yao.yin .bar { flex-basis: 57px; }
+        .steps .role { margin-left: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <h1>数字法で卦を立てる</h1>
+        <p>問いをひとつ、心に思い浮かべてください。</p>
+        <p>パッと思いついた3桁の数字を2組入れると、余りの計算から八卦を割り出し、64卦のどれが出たかまで出します。解釈は出しません。出た卦を今日どう使うかは、ご自身で決めるための道具です。</p>
+      </header>
+
+      <form class="panel" id="castForm" novalidate>
+        <div class="field">
+          <label for="num1">1組目の数字 <span class="role">下の卦</span></label>
+          <input class="num-input" id="num1" name="num1" type="text" inputmode="numeric" autocomplete="off"
+                 placeholder="000" maxlength="3" aria-describedby="err1" />
+          <p class="hint">思いついた3桁の数字（100〜999）</p>
+          <p class="error-msg" id="err1" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="num2">2組目の数字 <span class="role">上の卦</span></label>
+          <input class="num-input" id="num2" name="num2" type="text" inputmode="numeric" autocomplete="off"
+                 placeholder="000" maxlength="3" aria-describedby="err2" />
+          <p class="hint">もうひとつ、思いついた3桁の数字（100〜999）</p>
+          <p class="error-msg" id="err2" role="alert"></p>
+        </div>
+        <button class="cast-btn" id="castBtn" type="submit">卦を立てる</button>
+      </form>
+
+      <section class="ref" aria-label="余りと八卦の対応">
+        <h2>余りと八卦の対応（÷8）</h2>
+        <div class="ref-grid" id="refGrid"></div>
+        <p class="ref-note">余りが0のときは、8（坤）として扱います。</p>
+      </section>
+
+      <section class="result" id="result" aria-live="polite">
+        <h2>計算の過程</h2>
+        <ol class="steps" id="steps"></ol>
+
+        <div class="hexa">
+          <div class="seal" id="seal">第〇卦</div>
+          <p class="kicker" id="hexaNo">第〇卦</p>
+          <p class="name" id="hexaName">―</p>
+          <p class="reading" id="hexaReading"></p>
+          <div class="lines" id="lines" role="img" aria-label="卦の6本の線"></div>
+          <p class="parts" id="hexaParts"></p>
+          <p class="note-link" id="noteLinkWrap"><a id="noteLink" href="#" target="_blank" rel="noopener">この卦の回の記事を読む</a></p>
+        </div>
+      </section>
+
+      <section class="memo">
+        <label for="memo">メモ（任意）</label>
+        <p class="sub">出た卦を見て思ったこと、今日どう使うかを、よければここに。このメモは保存されません。</p>
+        <textarea id="memo" placeholder="例：今日は急がず、機が熟すのを待つ日にしてみる。"></textarea>
+      </section>
+
+      <div class="again" id="again">
+        <button type="button" id="againBtn">新しい問いでもう一度立てる</button>
+        <p>蒙の卦辞に「同じ問いを重ねて問えば、かえって告げられない」とあります。立て直すのは、新しい問いのときに。</p>
+      </div>
+
+      <footer>数字法 ― 数字を8で割り、余りから上下の八卦を決めて卦を立てる方法です。</footer>
+    </div>
+
+    <script>
+      // 八卦：番号（余り）→ 名・自然の象・記号・3本の線（下から上へ、1=陽 0=陰）
+      var TRIGRAMS = {
+        1: { name: "乾", image: "天", sym: "☰", lines: [1, 1, 1] },
+        2: { name: "兌", image: "沢", sym: "☱", lines: [1, 1, 0] },
+        3: { name: "離", image: "火", sym: "☲", lines: [1, 0, 1] },
+        4: { name: "震", image: "雷", sym: "☳", lines: [1, 0, 0] },
+        5: { name: "巽", image: "風", sym: "☴", lines: [0, 1, 1] },
+        6: { name: "坎", image: "水", sym: "☵", lines: [0, 1, 0] },
+        7: { name: "艮", image: "山", sym: "☶", lines: [0, 0, 1] },
+        8: { name: "坤", image: "地", sym: "☷", lines: [0, 0, 0] }
+      };
+
+      // 64卦：キー "上の卦番号-下の卦番号" → [卦番号, 卦名, 読み]
+      var HEXAGRAMS = {
+        "1-1": [1, "乾為天", "けんいてん"],     "1-2": [10, "天沢履", "てんたくり"],
+        "1-3": [13, "天火同人", "てんかどうじん"], "1-4": [25, "天雷無妄", "てんらいむもう"],
+        "1-5": [44, "天風姤", "てんぷうこう"],   "1-6": [6, "天水訟", "てんすいしょう"],
+        "1-7": [33, "天山遯", "てんざんとん"],   "1-8": [12, "天地否", "てんちひ"],
+        "2-1": [43, "沢天夬", "たくてんかい"],   "2-2": [58, "兌為沢", "だいたく"],
+        "2-3": [49, "沢火革", "たくかかく"],     "2-4": [17, "沢雷随", "たくらいずい"],
+        "2-5": [28, "沢風大過", "たくふうたいか"], "2-6": [47, "沢水困", "たくすいこん"],
+        "2-7": [31, "沢山咸", "たくさんかん"],   "2-8": [45, "沢地萃", "たくちすい"],
+        "3-1": [14, "火天大有", "かてんたいゆう"], "3-2": [38, "火沢睽", "かたくけい"],
+        "3-3": [30, "離為火", "りいか"],         "3-4": [21, "火雷噬嗑", "からいぜいごう"],
+        "3-5": [50, "火風鼎", "かふうてい"],     "3-6": [64, "火水未済", "かすいみせい"],
+        "3-7": [56, "火山旅", "かざんりょ"],     "3-8": [35, "火地晋", "かちしん"],
+        "4-1": [34, "雷天大壮", "らいてんたいそう"], "4-2": [54, "雷沢帰妹", "らくたくきまい"],
+        "4-3": [55, "雷火豊", "らいかほう"],     "4-4": [51, "震為雷", "しんいらい"],
+        "4-5": [32, "雷風恒", "らいふうこう"],   "4-6": [40, "雷水解", "らいすいかい"],
+        "4-7": [62, "雷山小過", "らいざんしょうか"], "4-8": [16, "雷地豫", "らいちよ"],
+        "5-1": [9, "風天小畜", "ふうてんしょうちく"], "5-2": [61, "風沢中孚", "ふうたくちゅうふ"],
+        "5-3": [37, "風火家人", "ふうかかじん"], "5-4": [42, "風雷益", "ふうらいえき"],
+        "5-5": [57, "巽為風", "そんいふう"],     "5-6": [59, "風水渙", "ふうすいかん"],
+        "5-7": [53, "風山漸", "ふうざんぜん"],   "5-8": [20, "風地観", "ふうちかん"],
+        "6-1": [5, "水天需", "すいてんじゅ"],    "6-2": [60, "水沢節", "すいたくせつ"],
+        "6-3": [63, "水火既済", "すいかきせい"], "6-4": [3, "水雷屯", "すいらいちゅん"],
+        "6-5": [48, "水風井", "すいふうせい"],   "6-6": [29, "坎為水", "かんいすい"],
+        "6-7": [39, "水山蹇", "すいざんけん"],   "6-8": [8, "水地比", "すいちひ"],
+        "7-1": [26, "山天大畜", "さんてんたいちく"], "7-2": [41, "山沢損", "さんたくそん"],
+        "7-3": [22, "山火賁", "さんかひ"],       "7-4": [27, "山雷頤", "さんらいい"],
+        "7-5": [18, "山風蠱", "さんぷうこ"],     "7-6": [4, "山水蒙", "さんすいもう"],
+        "7-7": [52, "艮為山", "ごんいさん"],     "7-8": [23, "山地剥", "さんちはく"],
+        "8-1": [11, "地天泰", "ちてんたい"],     "8-2": [19, "地沢臨", "ちたくりん"],
+        "8-3": [36, "地火明夷", "ちかめいい"],   "8-4": [24, "地雷復", "ちらいふく"],
+        "8-5": [46, "地風升", "ちふうしょう"],  "8-6": [7, "地水師", "ちすいし"],
+        "8-7": [15, "地山謙", "ちざんけん"],     "8-8": [2, "坤為地", "こんいち"]
+      };
+
+      // 将来用：公開済みの回のnote記事リンク（卦番号 → URL）。
+      // リンクを付けたくなったら、ここに { 3: "https://note.com/..." } の形で足すだけで表示される。
+      var NOTE_LINKS = {};
+
+      var form = document.getElementById("castForm");
+      var num1 = document.getElementById("num1");
+      var num2 = document.getElementById("num2");
+      var err1 = document.getElementById("err1");
+      var err2 = document.getElementById("err2");
+      var castBtn = document.getElementById("castBtn");
+      var result = document.getElementById("result");
+      var stepsEl = document.getElementById("steps");
+      var again = document.getElementById("again");
+      var memo = document.getElementById("memo");
+      var locked = false;
+
+      // 対応表を描く
+      (function buildRef() {
+        var grid = document.getElementById("refGrid");
+        var html = "";
+        for (var i = 1; i <= 8; i++) {
+          var t = TRIGRAMS[i];
+          html += '<div class="ref-cell"><span class="sym">' + t.sym + '</span>' +
+                  '<span class="nm">' + t.name + "（" + t.image + "）</span>" +
+                  '<span class="no">余り ' + (i === 8 ? "0・8" : i) + "</span></div>";
+        }
+        grid.innerHTML = html;
+      })();
+
+      function parseNum(input, errEl) {
+        var raw = input.value.trim();
+        errEl.textContent = "";
+        errEl.className = "error-msg";
+        input.classList.remove("invalid");
+        if (raw === "") {
+          errEl.textContent = "数字を入れてください。";
+        } else if (!/^\d+$/.test(raw)) {
+          errEl.textContent = "数字だけを入れてください。";
+        } else {
+          var n = parseInt(raw, 10);
+          if (n < 100 || n > 999) {
+            errEl.textContent = "3桁の数字（100〜999）を入れてください。今は " + raw + " です。";
+          } else {
+            return n;
+          }
+        }
+        errEl.className = "error-msg show";
+        input.classList.add("invalid");
+        return null;
+      }
+
+      function divide(n) {
+        var q = Math.floor(n / 8);
+        var r = n % 8;
+        return { q: q, r: r, tri: r === 0 ? 8 : r };
+      }
+
+      function stepHTML(n, d, roleLabel) {
+        var t = TRIGRAMS[d.tri];
+        var html = '<span class="calc">' + n + " ÷ 8 ＝ " + d.q + ' あまり <span class="rem">' + d.r + "</span></span>" +
+          '<span class="arrow">→</span>' +
+          '<span class="tri"><span class="sym">' + t.sym + "</span>" + t.name + "（" + t.image + "）</span>" +
+          '<span class="role">' + roleLabel + "</span>";
+        html += '<span class="breakdown">' + d.q + " × 8 ＝ " + (d.q * 8) + "、" + n + " − " + (d.q * 8) + " ＝ " + d.r + "</span>";
+        if (d.r === 0) {
+          html += '<span class="zero-note">余り0のときは 8 として扱うので、' + t.name + "（" + t.image + "）になります。</span>";
+        }
+        return html;
+      }
+
+      function drawLines(upper, lower) {
+        // 上から下へ：上卦の上・中・下、下卦の上・中・下
+        var seq = [
+          { v: upper.lines[2], tag: "上卦" },
+          { v: upper.lines[1], tag: "" },
+          { v: upper.lines[0], tag: "" },
+          { v: lower.lines[2], tag: "下卦" },
+          { v: lower.lines[1], tag: "" },
+          { v: lower.lines[0], tag: "" }
+        ];
+        var html = "";
+        seq.forEach(function (row, i) {
+          var cls = "line-row" + (i === 3 ? " group-start" : "");
+          var bars = row.v === 1
+            ? '<span class="bar"></span>'
+            : '<span class="bar"></span><span class="bar"></span>';
+          html += '<div class="' + cls + '"><div class="yao ' + (row.v === 1 ? "yang" : "yin") + '">' + bars +
+                  '</div><span class="tag">' + row.tag + "</span></div>";
+        });
+        return html;
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (locked) return;
+        var n1 = parseNum(num1, err1);
+        var n2 = parseNum(num2, err2);
+        if (n1 === null || n2 === null) {
+          (n1 === null ? num1 : num2).focus();
+          return;
+        }
+        var dLow = divide(n1);
+        var dUp = divide(n2);
+        var lower = TRIGRAMS[dLow.tri];
+        var upper = TRIGRAMS[dUp.tri];
+        var hexa = HEXAGRAMS[dUp.tri + "-" + dLow.tri];
+
+        stepsEl.innerHTML =
+          "<li>" + stepHTML(n1, dLow, "下の卦") + "</li>" +
+          "<li>" + stepHTML(n2, dUp, "上の卦") + "</li>";
+
+        document.getElementById("seal").textContent = "第" + hexa[0] + "卦";
+        document.getElementById("hexaNo").textContent = "第" + hexa[0] + "卦";
+        document.getElementById("hexaName").textContent = hexa[1];
+        document.getElementById("hexaReading").textContent = hexa[2];
+        var linesEl = document.getElementById("lines");
+        linesEl.innerHTML = drawLines(upper, lower);
+        linesEl.setAttribute("aria-label",
+          "第" + hexa[0] + "卦 " + hexa[1] + " の6本の線。上は" + upper.name + "、下は" + lower.name + "。");
+        document.getElementById("hexaParts").innerHTML =
+          "上は <strong>" + upper.sym + " " + upper.name + "（" + upper.image + "）</strong>、" +
+          "下は <strong>" + lower.sym + " " + lower.name + "（" + lower.image + "）</strong> です。";
+
+        var linkWrap = document.getElementById("noteLinkWrap");
+        var link = NOTE_LINKS[hexa[0]];
+        if (link) {
+          document.getElementById("noteLink").href = link;
+          linkWrap.className = "note-link show";
+        } else {
+          linkWrap.className = "note-link";
+        }
+
+        // 一度受け取る形：入力をロックする
+        locked = true;
+        num1.disabled = true;
+        num2.disabled = true;
+        castBtn.disabled = true;
+        castBtn.textContent = "卦が立ちました";
+        result.className = "result show";
+        again.className = "again show";
+        result.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      [num1, num2].forEach(function (input) {
+        input.addEventListener("input", function () {
+          input.value = input.value.replace(/[^\d]/g, "").slice(0, 3);
+        });
+      });
+
+      document.getElementById("againBtn").addEventListener("click", function () {
+        locked = false;
+        num1.disabled = false;
+        num2.disabled = false;
+        num1.value = "";
+        num2.value = "";
+        memo.value = "";
+        castBtn.disabled = false;
+        castBtn.textContent = "卦を立てる";
+        result.className = "result";
+        again.className = "again";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        num1.focus();
+      });
+    </script>
+  </body>
+</html>
