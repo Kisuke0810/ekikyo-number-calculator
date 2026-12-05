@@ -269,6 +269,31 @@
         color: var(--ink-soft);
       }
       .hexa .parts strong { color: var(--ink); }
+      .hexa .teachings {
+        margin: 18px auto 0;
+        max-width: 430px;
+        text-align: left;
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+        font-size: 14px;
+        line-height: 1.8;
+        color: var(--ink-soft);
+      }
+      .hexa .teachings p { margin: 0 0 6px; }
+      .hexa .teachings p:last-child { margin-bottom: 0; }
+      .hexa .teachings .t-head { font-weight: 600; color: var(--ink); }
+      .reflect {
+        margin: 22px auto 0;
+        max-width: 430px;
+        text-align: left;
+      }
+      .reflect h3 {
+        font-size: 14.5px;
+        margin: 0 0 8px;
+        letter-spacing: .06em;
+      }
+      .reflect ol { margin: 0; padding-left: 1.4em; font-size: 14.5px; line-height: 1.9; color: var(--ink-soft); }
+      .reflect p { font-size: 13px; color: var(--ink-faint); margin: 8px 0 0; }
 
       /* 将来、公開済みの回のnote記事リンクを置く場所（リンク先が設定された卦だけ表示される） */
       .note-link { display: none; margin-top: 18px; }
@@ -379,7 +404,17 @@
           <p class="reading" id="hexaReading"></p>
           <div class="lines" id="lines" role="img" aria-label="卦の6本の線"></div>
           <p class="parts" id="hexaParts"></p>
+          <div class="teachings" id="teachings"></div>
           <p class="note-link" id="noteLinkWrap"><a id="noteLink" href="#" target="_blank" rel="noopener">この卦の回の記事を読む</a></p>
+        </div>
+
+        <div class="reflect">
+          <h3>自分の状況に重ねてみる</h3>
+          <ol>
+            <li>この卦の場面は、今の自分の何に一番似ていますか。（時）</li>
+            <li>その場面の中で、自分はどの立場にいますか。進める側か、受ける側か。束ねる側か、束ねられる側か。（位）</li>
+          </ol>
+          <p>浮かんだことは、下のメモにどうぞ。そこから、今日の行動を1つ決めるのがこの場の使い方です。</p>
         </div>
       </section>
 
@@ -400,14 +435,14 @@
     <script>
       // 八卦：番号（余り）→ 名・自然の象・記号・3本の線（下から上へ、1=陽 0=陰）
       var TRIGRAMS = {
-        1: { name: "乾", image: "天", sym: "☰", lines: [1, 1, 1] },
-        2: { name: "兌", image: "沢", sym: "☱", lines: [1, 1, 0] },
-        3: { name: "離", image: "火", sym: "☲", lines: [1, 0, 1] },
-        4: { name: "震", image: "雷", sym: "☳", lines: [1, 0, 0] },
-        5: { name: "巽", image: "風", sym: "☴", lines: [0, 1, 1] },
-        6: { name: "坎", image: "水", sym: "☵", lines: [0, 1, 0] },
-        7: { name: "艮", image: "山", sym: "☶", lines: [0, 0, 1] },
-        8: { name: "坤", image: "地", sym: "☷", lines: [0, 0, 0] }
+        1: { name: "乾", image: "天", sym: "☰", lines: [1, 1, 1], teaching: "自分を高め、大きな志を持って積極的に進む" },
+        2: { name: "兌", image: "沢", sym: "☱", lines: [1, 1, 0], teaching: "喜びを分かち合う。他者との交流を楽しむ" },
+        3: { name: "離", image: "火", sym: "☲", lines: [1, 0, 1], teaching: "明確さと知恵。何に付くかで明暗が決まる" },
+        4: { name: "震", image: "雷", sym: "☳", lines: [1, 0, 0], teaching: "突然の変化。新しい挑戦への行動力と奮起" },
+        5: { name: "巽", image: "風", sym: "☴", lines: [0, 1, 1], teaching: "風のように入り込む柔軟さ。強引に進まず、状況に合わせて調整する" },
+        6: { name: "坎", image: "水", sym: "☵", lines: [0, 1, 0], teaching: "困難や危機の時。適応力と忍耐が試される" },
+        7: { name: "艮", image: "山", sym: "☶", lines: [0, 0, 1], teaching: "止まる知恵。進むだけでなく、止まるべきところで止まる" },
+        8: { name: "坤", image: "地", sym: "☷", lines: [0, 0, 0], teaching: "大地のように受け入れ、育む。素直さと耐える力で他者を支える" }
       };
 
       // 64卦：キー "上の卦番号-下の卦番号" → [卦番号, 卦名, 読み]
@@ -568,6 +603,9 @@
         document.getElementById("hexaParts").innerHTML =
           "上は <strong>" + upper.sym + " " + upper.name + "（" + upper.image + "）</strong>、" +
           "下は <strong>" + lower.sym + " " + lower.name + "（" + lower.image + "）</strong> です。";
+        document.getElementById("teachings").innerHTML =
+          "<p><span class=\"t-head\">上の卦・" + upper.name + "（" + upper.image + "）の教え：</span>" + upper.teaching + "</p>" +
+          "<p><span class=\"t-head\">下の卦・" + lower.name + "（" + lower.image + "）の教え：</span>" + lower.teaching + "</p>";
 
         var linkWrap = document.getElementById("noteLinkWrap");
         var link = NOTE_LINKS[hexa[0]];
